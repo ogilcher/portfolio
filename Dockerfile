@@ -37,6 +37,9 @@ RUN if [ -f package-lock.json ]; then \
       npm run build; \
     fi
 
+# Keep dev dependencies out of the runtime image
+RUN npm prune --omit=dev
+
 
 FROM node:22-alpine AS runner
 
@@ -47,8 +50,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
+# npm is not needed at runtime
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 COPY --from=builder /app ./
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
+CMD ["node", "node_modules/next/dist/bin/next", "start"]
